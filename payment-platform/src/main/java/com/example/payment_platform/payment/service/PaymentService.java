@@ -1,16 +1,19 @@
 package com.example.payment_platform.payment.service;
 
 
-import com.example.payment_platform.payment.domain.IdempotancyRecord;
+import com.example.payment_platform.payment.domain.IdempotencyRecord;
 import com.example.payment_platform.payment.domain.Payment;
 import com.example.payment_platform.payment.dto.CreatePaymentRequestDto;
 import com.example.payment_platform.payment.dto.PaymentCreationResult;
 import com.example.payment_platform.payment.dto.PaymentDto;
 import com.example.payment_platform.payment.enums.PaymentStatus;
+import com.example.payment_platform.payment.event.PaymentCreatedEvent;
+import com.example.payment_platform.payment.event.PaymentEventMapper;
+import com.example.payment_platform.payment.event.PaymentEventProducer;
 import com.example.payment_platform.payment.exception.*;
 import com.example.payment_platform.payment.helper.HashingHelper;
 import com.example.payment_platform.payment.mapper.PaymentMapper;
-import com.example.payment_platform.payment.repository.IdempotancyRepository;
+import com.example.payment_platform.payment.repository.IdempotencyRepository;
 import com.example.payment_platform.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,11 +29,12 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
-    private final IdempotancyRepository idempotancyRepository;
-
+    private final IdempotencyRepository idempotancyRepository;
+    private final PaymentEventMapper paymentEventMapper;
+    private final PaymentEventProducer  paymentEventProducer;
     public PaymentCreationResult createPayment(CreatePaymentRequestDto paymentRequestDto, String idempotencyKey) {
         PaymentCreationResult paymentCreationResult = new PaymentCreationResult();
-      Optional<IdempotancyRecord> idempotencyRecord = idempotancyRepository.findById(idempotencyKey);
+      Optional<IdempotencyRecord> idempotencyRecord = idempotancyRepository.findById(idempotencyKey);
       String requestHash =HashingHelper.generateRequestedHash(paymentRequestDto);
 
         if(idempotencyRecord.isPresent()){
@@ -66,7 +70,7 @@ public class PaymentService {
 
         payment =  paymentRepository.save(payment);
 
-        IdempotancyRecord record =new  IdempotancyRecord();
+        IdempotencyRecord record =new IdempotencyRecord();
 
         record.setIdempotencyKey(idempotencyKey);
         record.setPaymentId(payment.getPaymentId());
@@ -74,8 +78,12 @@ public class PaymentService {
         record.setRequestHash(requestHash);
 
         idempotancyRepository.save(record);
-        paymentCreationResult.setCreated(true);
         paymentCreationResult.setPayment(payment);
+
+        PaymentCreatedEvent paymentKafkaEvent;
+        paymentKafkaEvent= paymentEventMapper.map(payment);
+        paymentEventProducer.publish(paymentKafkaEvent);
+        paymentCreationResult.setCreated(true);
         return paymentCreationResult;
     }
     public PaymentDto findPayment(String paymentId){

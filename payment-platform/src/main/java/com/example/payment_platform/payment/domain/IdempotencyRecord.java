@@ -14,7 +14,7 @@ import java.time.Instant;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class IdempotancyRecord {
+public class IdempotencyRecord {
     @Id
     private String idempotencyKey;
     private String paymentId;
