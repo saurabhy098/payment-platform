@@ -2,7 +2,6 @@ package com.example.payment_platform.payment.exception;
 
 import lombok.Builder;
 import lombok.Data;
-import org.springframework.stereotype.Component;
 
 import java.util.Map;
 

@@ -5,8 +5,8 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.UUID;
-@Component
 
+@Component
 public class PaymentEventMapper {
     public PaymentCreatedEvent map(Payment payment){
         return PaymentCreatedEvent
