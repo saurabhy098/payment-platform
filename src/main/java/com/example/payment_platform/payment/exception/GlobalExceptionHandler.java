@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.HashMap;
@@ -18,7 +19,7 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(ErrorResponse.builder()
-                        .status(409)
+                        .status(HttpStatus.CONFLICT.value())
                         .error(e instanceof DuplicatePaymentException ? "Payment already exists" : "Invalid Payment State")
                         .message(e.getMessage())
                         .build());
@@ -26,9 +27,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoPaymentFoundException.class)
     public ResponseEntity<ErrorResponse> handleException(NoPaymentFoundException e) {
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
+                .status(HttpStatus.NOT_FOUND)
                 .body(ErrorResponse.builder()
-                        .status(404)
+                        .status(HttpStatus.NOT_FOUND.value())
                         .error("Payment not found")
                         .message("Payment not found")
                         .build());
@@ -47,9 +48,18 @@ public class GlobalExceptionHandler {
                 .body(ErrorResponse
                         .builder()
                         .fieldErrors(fieldErrors)
-                        .status(400)
+                        .status(HttpStatus.BAD_REQUEST.value())
                         .error("Validation Failed")
                         .message("Request validation failed")
+                        .build());
+    }
+    @ExceptionHandler(IdempotencyKeyReuseException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyKeyReuse(IdempotencyKeyReuseException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ErrorResponse.builder()
+                        .status(HttpStatus.CONFLICT.value())
+                        .error("Idempotency Key Reuse")
+                        .message(e.getMessage())
                         .build());
     }
 }

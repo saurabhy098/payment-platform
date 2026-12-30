@@ -42,6 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.reset;
+import org.junit.jupiter.api.Test;
+import java.math.BigDecimal;
 
 @Testcontainers
 @SpringBootTest(
@@ -182,6 +184,63 @@ class PaymentIdempotencyConcurrencyTest {
                 () -> assertTrue(distinctPaymentIds.contains(recordedPaymentId),
                         "IdempotencyRecord must match returned paymentId"),
                 () -> assertEquals(1L, publishCalls, "Kafka event must be published exactly once")
+        );
+    }
+
+    @Test
+    void scenario2_sameIdempotencyKeyWithMutatedPayload_shouldReturn409AndKeepOriginalPayment() throws Exception {
+        warmUpHealthEndpoint();
+        String idempotencyKey="idem-"+UUID.randomUUID();
+        String merchantReference="ORD-"+UUID.randomUUID();
+        String originalBody= """
+                {
+                "merchantReference" : "%s",
+                "amount" : 100.00,
+                "currency" : "USD",
+                "paymentMethod" : "CARD"
+                }
+                """.formatted(merchantReference);
+
+        String mutatedBody= """
+                {
+                "merchantReference" : "%s",
+                "amount" : 250.00,
+                "currency" : "USD",
+                "paymentMethod" : "CARD"
+                }
+                """.formatted(merchantReference);
+
+        CallResult first=sendCreatePayment(idempotencyKey, originalBody);
+
+        CallResult second=sendCreatePayment(idempotencyKey, mutatedBody);
+
+        long paymentCount=paymentRepository.count();
+        long idempotencyCount=idempotencyRepository.count();
+        BigDecimal storedAmount=paymentRepository.findById(first.paymentId).orElseThrow().getAmount();
+        long publishCalls=mockingDetails(paymentEventProducer).getInvocations().size();
+
+        System.out.printf(
+                """
+                --- Scenario 2 ---
+                First  HTTP       : %d (paymentId=%s, created=%s)
+                Second HTTP       : %d (body=%s)
+                DB payments       : %d (stored amount=%s)
+                DB idemp records  : %d
+                Kafka publish()   : %d
+                %n""",
+                first.status(), first.paymentId(), first.created(),
+                second.status(), second.rawBody(),
+                paymentCount, storedAmount,
+                idempotencyCount,
+                publishCalls
+        );
+        assertAll(
+                ()->assertEquals(201, first.status()),
+                ()->assertEquals(409,second.status()),
+                ()-> assertEquals(1L,paymentCount),
+                ()-> assertEquals(1L,idempotencyCount),
+                ()-> assertEquals(0,new BigDecimal("100.00").compareTo(storedAmount)),
+                () -> assertEquals(1L, publishCalls)
         );
     }
 
