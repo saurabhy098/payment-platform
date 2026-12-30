@@ -5,6 +5,7 @@ import com.example.payment_platform.payment.enums.PaymentStatus;
 import com.example.payment_platform.payment.exception.InvalidPaymentStateException;
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.math.BigDecimal;
@@ -19,7 +20,10 @@ public class Payment {
     @Id
     private String paymentId;
     private String userId;
+
+    @Indexed(unique = true)
     private String merchantReference;
+
     private BigDecimal amount;
     private String currency;
     private String paymentMethod;

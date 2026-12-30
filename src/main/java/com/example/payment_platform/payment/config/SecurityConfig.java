@@ -25,6 +25,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST,"/api/v1/payments/{paymentId}/cancel")
                 .permitAll()
+                .requestMatchers("/api/v1/health", "/error")
+                .permitAll()
                 .anyRequest()
                 .authenticated());
 

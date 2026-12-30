@@ -18,9 +18,9 @@ import java.util.List;
 public class PaymentController {
     private final PaymentService paymentService;
     @PostMapping("/payments")
-    public ResponseEntity<PaymentCreationResult> savePayment(@RequestHeader("Idempotency-Key") String idemptancyKey, @RequestBody @Valid CreatePaymentRequestDto createPaymentRequestDto){
+    public ResponseEntity<PaymentCreationResult> savePayment(@RequestHeader("Idempotency-Key") String idempotencyKey, @RequestBody @Valid CreatePaymentRequestDto createPaymentRequestDto){
 
-        PaymentCreationResult payment = paymentService.createPayment(createPaymentRequestDto,idemptancyKey);
+        PaymentCreationResult payment = paymentService.createPayment(createPaymentRequestDto,idempotencyKey);
         URI uri=URI.create("/api/v1/payments/"+payment.getPayment().getPaymentId());
         if(payment.getCreated()) {
             return ResponseEntity.created(uri).body(payment);
