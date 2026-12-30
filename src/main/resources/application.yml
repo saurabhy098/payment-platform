@@ -4,6 +4,9 @@ spring:
 
   mongodb:
       uri: mongodb://localhost:27017/payment-platform
+  data:
+    mongodb:
+      auto-index-creation: true
   kafka:
     bootstrap-servers: localhost:9092
     producer:
@@ -15,6 +18,6 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
-        "[spring.json.trusted.packages]":com.example.payment_platform.payment.event
+        "[spring.json.trusted.packages]": com.example.payment_platform.payment.event
 server:
   port: 8080

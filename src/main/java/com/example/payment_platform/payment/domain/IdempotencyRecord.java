@@ -1,5 +1,6 @@
 package com.example.payment_platform.payment.domain;
 
+import com.example.payment_platform.payment.enums.IdempotencyStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -20,4 +21,5 @@ public class IdempotencyRecord {
     private String paymentId;
     private Instant createdDate;
     private String requestHash;
+    private IdempotencyStatus status;
 }
