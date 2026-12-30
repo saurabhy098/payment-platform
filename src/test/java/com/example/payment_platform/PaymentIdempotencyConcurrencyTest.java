@@ -244,6 +244,60 @@ class PaymentIdempotencyConcurrencyTest {
         );
     }
 
+
+    @Test
+    void scenario3_sameIdempotencyKeyWithEquivalentAmountScale_shouldReplayOriginal200() throws Exception {
+        warmUpHealthEndpoint();
+        String idempotencyKey="idem-"+UUID.randomUUID();
+        String merchantReference="ORD-"+UUID.randomUUID();
+        String originalBody= """
+                {
+                "merchantReference" : "%s",
+                "amount" : 100,
+                "currency" : "USD",
+                "paymentMethod" : "CARD"
+                }
+                """.formatted(merchantReference);
+
+        String equivalentBody= """
+                {
+                "merchantReference" : "%s",
+                "amount" : 100.00,
+                "currency" : "USD",
+                "paymentMethod" : "CARD"
+                }
+                """.formatted(merchantReference);
+        CallResult first=sendCreatePayment(idempotencyKey, originalBody);
+        CallResult second=sendCreatePayment(idempotencyKey,equivalentBody);
+
+        long paymentCount=paymentRepository.count();
+        long idempotencyCount=idempotencyRepository.count();
+        long publishCalls=mockingDetails(paymentEventProducer).getInvocations().size();
+        System.out.printf(
+                """
+                --- Scenario 3 ---
+                First  HTTP       : %d (paymentId=%s, created=%s)
+                Second HTTP       : %d (paymentId=%s, created=%s, body=%s)
+                DB payments       : %d
+                DB idemp records  : %d
+                Kafka publish()   : %d
+                %n""",
+                first.status(), first.paymentId(), first.created(),
+                second.status(), second.paymentId(), second.created(), second.rawBody(),
+                paymentCount,
+                idempotencyCount,
+                publishCalls
+        );
+        assertAll(
+                ()->assertEquals(201, first.status()),
+                ()->assertEquals(200,second.status()),
+                ()-> assertEquals(1L,paymentCount),
+                ()-> assertEquals(1L,idempotencyCount),
+                ()-> assertEquals(Boolean.FALSE,second.created()),
+                () -> assertEquals(1L, publishCalls)
+        );
+
+    }
     private void warmUpHealthEndpoint() throws Exception {
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create("http://localhost:" + port + "/api/v1/health"))

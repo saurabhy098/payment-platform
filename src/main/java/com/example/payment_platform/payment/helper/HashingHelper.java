@@ -10,7 +10,7 @@ import java.util.HexFormat;
 public class HashingHelper {
     public static String generateRequestedHash(CreatePaymentRequestDto paymentRequestDto){
         String Hash;
-        String input=paymentRequestDto.getMerchantReference()+"|"+paymentRequestDto.getAmount().toString()+"|"+paymentRequestDto.getCurrency()+"|"+paymentRequestDto.getPaymentMethod();
+        String input=encode(paymentRequestDto.getMerchantReference())+encode(paymentRequestDto.getAmount().stripTrailingZeros().toPlainString())+encode(paymentRequestDto.getCurrency().trim())+encode(paymentRequestDto.getPaymentMethod().trim());
         try{
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
             byte[] hashedBytes=digest.digest(input.getBytes(StandardCharsets.UTF_8));
@@ -21,5 +21,7 @@ public class HashingHelper {
         return Hash;
     }
 
-
+private static String encode (String value){
+        return value.length()+":"+value+";";
+}
 }
